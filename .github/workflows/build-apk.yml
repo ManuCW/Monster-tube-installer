@@ -9,14 +9,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - name: Prepara il progetto
         run: |
-          if [ -f MonsterTubeInstaller.zip ]; then
-            unzip -q -o MonsterTubeInstaller.zip -d build-src
+          # Usa lo zip caricato per ultimo (es. "MonsterTubeInstaller (2).zip")
+          ZIP=""; BEST=0
+          for f in MonsterTubeInstaller*.zip; do
+            [ -f "$f" ] || continue
+            T=$(git log -1 --format=%ct -- "$f")
+            if [ "${T:-0}" -ge "$BEST" ]; then BEST=${T:-0}; ZIP="$f"; fi
+          done
+          if [ -n "$ZIP" ]; then
+            echo "Compilo da: $ZIP"
+            unzip -q -o "$ZIP" -d build-src
             DIR=build-src/MonsterTubeInstaller
           else
             DIR=.
