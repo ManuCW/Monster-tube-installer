@@ -41,6 +41,17 @@ jobs:
           echo "Versione: $VER"
           # Nome con versione, data e ora (ora italiana)
           echo "APK_NAME=MonsterTubeInstaller_${VER}_$(TZ=Europe/Rome date +%d-%m-%Y_%H-%M)" >> "$GITHUB_ENV"
+      - name: Firma fissa (dal segreto ANDROID_DEBUG_KEYSTORE)
+        env:
+          KS: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          if [ -n "$KS" ]; then
+            mkdir -p ~/.android
+            echo "$KS" | base64 -d > ~/.android/debug.keystore
+            echo "Uso la firma fissa: gli aggiornamenti si installano sopra."
+          else
+            echo "::warning::Segreto ANDROID_DEBUG_KEYSTORE assente: firma casuale."
+          fi
       - name: Compila
         run: |
           cd "$DIR"
