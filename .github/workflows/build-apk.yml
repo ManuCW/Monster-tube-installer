@@ -40,7 +40,7 @@ jobs:
           VER="0.$N"
           echo "Versione: $VER"
           # Nome con versione, data e ora (ora italiana)
-          echo "APK_NAME=MonsterTubeInstaller_${VER}.$(TZ=Europe/Rome date +%d-%m-%Y.%H-%M)" >> "$GITHUB_ENV"
+          echo "APK_NAME=MonsterTubeInstaller_${VER}_$(TZ=Europe/Rome date +%d-%m-%Y_%H-%M)" >> "$GITHUB_ENV"
       - name: Compila
         run: |
           cd "$DIR"
