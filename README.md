@@ -7,6 +7,8 @@ App Android che installa (o aggiorna) con un tocco il plugin **Monster Tube** su
 
 Aggiunge a Volumio una nuova sorgente musicale, gratuita e senza account:
 
+- **Risultati subito sotto la lente** – cercando con la lente di Volumio, album, brani e
+  Internet Archive compaiono direttamente, senza dover aprire una cartella.
 - **Album da YouTube Music** – cercando un artista con la lente di Volumio compaiono i suoi
   album. Riproducendo un album, tutte le tracce vanno in coda e i tasti avanti/indietro
   passano da un brano all'altro.
