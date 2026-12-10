@@ -3,5 +3,8 @@
   "scripts": {},
   "dependencies": {
     "kew": "^0.7.0"
+  },
+  "engines": {
+    "node": ">=14"
   }
 }
