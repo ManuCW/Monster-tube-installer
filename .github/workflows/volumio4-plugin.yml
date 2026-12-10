@@ -74,3 +74,10 @@ jobs:
           path: |
             volumio4/monster_tube_volumio4.zip
             volumio4/check-report.txt
+
+      - name: Pubblica lo zip nella release "volumio4"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view volumio4 >/dev/null 2>&1 || gh release create volumio4 --title "Monster Tube per Volumio 4" --notes "Pacchetto per Volumio 4, aggiornato a ogni modifica."
+          gh release upload volumio4 volumio4/monster_tube_volumio4.zip --clobber
