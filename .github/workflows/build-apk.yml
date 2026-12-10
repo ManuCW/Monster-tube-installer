@@ -2,6 +2,8 @@ name: Compila APK
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'volumio4/check-report.txt'
   workflow_dispatch:
 permissions:
   contents: write
@@ -33,6 +35,9 @@ jobs:
             DIR=.
           fi
           echo "DIR=$DIR" >> "$GITHUB_ENV"
+          # Il plugin dentro l'app e' sempre quello per Volumio 4 della cartella volumio4/
+          rm -f "$DIR"/app/src/main/assets/*.zip
+          (cd volumio4 && zip -qr "$GITHUB_WORKSPACE/$DIR/app/src/main/assets/monster_tube.zip" monster_tube -x '*/node_modules/*')
           # Versione automatica: sale di 0.1 ogni volta che lo zip cambia
           # (6 = numero di modifiche allo zip arrivate alla versione 0.1)
           N=$(( $(git rev-list --count HEAD -- '*.zip') - 5 ))
