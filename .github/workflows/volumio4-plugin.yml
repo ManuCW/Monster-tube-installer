@@ -69,8 +69,8 @@ jobs:
           NAME="MonsterTube_Volumio4_${VER}_$(TZ=Europe/Rome date +%d-%m-%Y_%H-%M)"
           echo "VER=$VER" >> "$GITHUB_ENV"
           echo "ZIP_NAME=$NAME" >> "$GITHUB_ENV"
-          cd volumio4
-          zip -qr "$NAME.zip" monster_tube -x '*/node_modules/*'
+          tools/build-package.sh volumio4/monster_tube build
+          (cd build && zip -qr "../volumio4/$NAME.zip" monster_tube)
 
       - uses: actions/upload-artifact@v4
         with:
