@@ -1,0 +1,5 @@
+✔ monster_tube: no errors, 1 warning
+  warning G1.function  function "monster-tube" is not in the registry
+        fix: Use a registry function when one fits; otherwise keep yours, add it to registry/functions.json with a pull request to volumio/volumio-plugin-sdk, and name it in your plugin's pull request
+Not run by check: G1.main, G1.file.i18n, G2.audit, G2.licence, G3.lockfile, G3.native-arch. volumio-plugin package runs them on the built package
+Not checked here as the Volumio build does: ShellCheck 0.11.0 runs here, the Volumio build runs 0.9.0; gitleaks is not installed

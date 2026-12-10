@@ -5,7 +5,7 @@ set -eu
 # and python3, which yt-dlp needs.
 
 YTDLP_VERSION="2026.10.21"
-YTDLP_SHA256="@@YTDLP_SHA256@@"
+YTDLP_SHA256="b7af77f686e95f7845ce8d09d21957718febb8b48b30555adb9dd2292ad7bf14"
 PLUGIN_DIR="/data/plugins/music_service/monster_tube"
 
 apt-get update
