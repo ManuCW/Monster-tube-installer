@@ -7,7 +7,7 @@ Search YouTube and Internet Archive from Volumio's own search, and play the resu
 - **YouTube**: tracks and YouTube Music albums appear directly under Volumio's search, next to your library.
 - **Internet Archive**: free albums from archive.org, **FLAC first**. In the settings you can choose MP3 instead.
 - **Audio quality**: YouTube in AAC 128 kbps (recommended) or Opus ~160 kbps. Volumio shows the real format, sample rate and bit depth while playing.
-- **Fast buffer for Internet Archive**: archive.org limits the speed of each connection, which makes FLAC stutter. The plugin downloads each file in 1 MB pieces over several connections and plays it while it arrives. The buffer lives in the system temp folder, is capped at 700 MB and is emptied when the plugin stops.
+- **Fast buffer**: YouTube and archive.org limit the speed of each connection, which makes playback stutter. The plugin downloads each file in 1 MB pieces over several connections and plays it while it arrives. The buffer lives in the system temp folder, is capped at 700 MB and is emptied when the plugin stops.
 
 ## Settings
 
@@ -17,7 +17,7 @@ Search YouTube and Internet Archive from Volumio's own search, and play the resu
 | YouTube audio quality | AAC 128 kbps |
 | Search Internet Archive too | on |
 | Internet Archive format | FLAC first |
-| Fast buffer for Internet Archive | on |
+| Fast buffer (YouTube and Internet Archive) | on |
 
 ## How it works
 

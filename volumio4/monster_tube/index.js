@@ -3,9 +3,9 @@
 // Monster Tube for Volumio 4
 // Search and play YouTube (with yt-dlp) and Internet Archive (FLAC first, or MP3).
 // Playback is handed to MPD (service 'mpd'), so pause, seek and the quality badge
-// are Volumio's own. Internet Archive files go through a small local buffer that
-// downloads each file in parallel pieces: archive.org limits the speed of a single
-// connection, and a FLAC needs more than that.
+// are Volumio's own. Streams go through a small local buffer that downloads each
+// file in parallel pieces: archive.org and YouTube limit the speed of a single
+// connection, which makes playback stutter.
 
 const fs = require('fs');
 const os = require('os');
@@ -233,7 +233,7 @@ module.exports = class MonsterTube {
   ytQuality() { return this.config.get('yt_quality') === 'opus' ? 'opus' : 'aac'; }
   iaEnabled() { const v = this.config.get('ia_enabled'); return v === undefined || v === null ? true : !!v; }
   iaPreferMp3() { return this.config.get('ia_quality') === 'mp3'; }
-  iaBufferOn() { const v = this.config.get('ia_buffer'); return v === undefined || v === null ? true : !!v; }
+  bufferOn() { const v = this.config.get('ia_buffer'); return v === undefined || v === null ? true : !!v; }
 
   getUIConfig() {
     const defer = libQ.defer();
@@ -249,7 +249,7 @@ module.exports = class MonsterTube {
       pick(c[1], this.ytQuality());
       c[2].value = this.iaEnabled();
       pick(c[3], this.iaPreferMp3() ? 'mp3' : 'flac');
-      c[4].value = this.iaBufferOn();
+      c[4].value = this.bufferOn();
       defer.resolve(uiconf);
     }).fail((e) => {
       this.logger.error('[' + ID + '] settings page: ' + e);
@@ -400,7 +400,7 @@ module.exports = class MonsterTube {
     const toTrack = (meta) => this.ytStream(id).then((url) => ({
       service: 'mpd',
       type: 'track',
-      uri: url,
+      uri: this.bufferOn() && this.buffer && this.buffer.ready() ? this.buffer.register(url, /mime=audio%2Fwebm/.test(url) ? '.webm' : '.m4a') : url,
       name: meta.title,
       title: meta.title,
       artist: meta.artist,
@@ -491,7 +491,7 @@ module.exports = class MonsterTube {
   // MPD track for an Internet Archive file: through the local buffer when it is on
   iaTrackFor(t) {
     let url = t.streamUrl;
-    if (this.iaBufferOn() && this.buffer && this.buffer.ready()) url = this.buffer.register(t.streamUrl);
+    if (this.bufferOn() && this.buffer && this.buffer.ready()) url = this.buffer.register(t.streamUrl);
     return {
       service: 'mpd',
       type: 'track',
@@ -673,7 +673,7 @@ module.exports = class MonsterTube {
 };
 
 // ---------------------------------------------------------------- local buffer
-// Downloads an Internet Archive file in 1 MB pieces over several connections and
+// Downloads a YouTube or Internet Archive file in 1 MB pieces over several connections and
 // serves it to MPD on 127.0.0.1 while it arrives (HTTP Range supported).
 
 class IaBuffer {
@@ -710,12 +710,13 @@ class IaBuffer {
 
   ready() { return !!(this.server && this.port); }
 
-  register(url) {
-    const key = crypto.createHash('sha1').update(url).digest('hex').slice(0, 16) + (/\.flac/i.test(url) ? '.flac' : /\.ogg/i.test(url) ? '.ogg' : '.mp3');
+  register(url, ext) {
+    const key = crypto.createHash('sha1').update(url).digest('hex').slice(0, 16) +
+      (ext || (/\.flac/i.test(url) ? '.flac' : /\.ogg/i.test(url) ? '.ogg' : '.mp3'));
     if (!this.entries[key]) {
       this.entries[key] = {
         url, file: path.join(this.dir, key), total: -1, done: 0, started: false, finished: false, failed: false, aborted: false,
-        mime: /\.flac$/.test(key) ? 'audio/flac' : /\.ogg$/.test(key) ? 'audio/ogg' : 'audio/mpeg', waiters: [], used: Date.now()
+        mime: { flac: 'audio/flac', ogg: 'audio/ogg', mp3: 'audio/mpeg', m4a: 'audio/mp4', webm: 'audio/webm' }[key.split('.').pop()], waiters: [], used: Date.now()
       };
     }
     return 'http://127.0.0.1:' + this.port + '/b/' + key;
@@ -876,7 +877,7 @@ class IaBuffer {
   }
 
   serve(req, res) {
-    const m = String(req.url || '').match(/^\/b\/([0-9a-f]{16}\.(?:flac|mp3|ogg))$/);
+    const m = String(req.url || '').match(/^\/b\/([0-9a-f]{16}\.(?:flac|mp3|ogg|m4a|webm))$/);
     const e = m && this.entries[m[1]];
     if (!e) { res.writeHead(404); res.end(); return; }
     e.used = Date.now();
