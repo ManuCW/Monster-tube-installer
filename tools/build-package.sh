@@ -19,11 +19,14 @@ const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
 const RENAMED = { prettyName: "title", details: "description", icon: "icon", changelog: "changelog", boot_priority: "bootPriority" };
 const info = { plugin_type: m.type };
 for (const [from, to] of Object.entries(RENAMED)) if (m[to] !== undefined) info[from] = m[to];
-info.architectures = m.arch;
-info.os = ["bookworm"];
+// The package installed from the phone app uses the same checks as the plugins that
+// already install fine on Volumio 4: any architecture Volumio runs on, and engines
+// that every Volumio version string satisfies.
+info.architectures = ["amd64", "armhf", "arm64", "i386"];
+info.os = ["buster", "bookworm"];
 const out = Object.assign({}, pkg, {
   name: m.id, version: m.version, description: m.description, license: m.license,
-  engines: Object.assign({}, pkg.engines, { volumio: m.engines && m.engines.volumio }),
+  engines: { node: ">=14", volumio: ">=3" },
   volumio_info: info
 });
 fs.writeFileSync("package.json", JSON.stringify(out, null, 2) + "\n");
