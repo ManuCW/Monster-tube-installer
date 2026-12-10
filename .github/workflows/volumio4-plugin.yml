@@ -1,0 +1,76 @@
+name: Monster Tube per Volumio 4
+
+on:
+  push:
+    paths:
+      - 'volumio4/**'
+      - '.github/workflows/volumio4-plugin.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  YTDLP_VERSION: '2026.10.21'
+  PLUGIN_DIR: volumio4/monster_tube
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Digest SHA-256 ufficiale di yt-dlp
+        run: |
+          set -eu
+          curl -fsSL -o SUMS "https://github.com/yt-dlp/yt-dlp/releases/download/${YTDLP_VERSION}/SHA2-256SUMS"
+          SHA=$(awk '$2=="yt-dlp" || $2=="*yt-dlp" {print $1}' SUMS)
+          test ${#SHA} -eq 64
+          curl -fsSL -o yt-dlp-check "https://github.com/yt-dlp/yt-dlp/releases/download/${YTDLP_VERSION}/yt-dlp"
+          echo "$SHA  yt-dlp-check" | sha256sum -c
+          sed -i "s/@@YTDLP_SHA256@@/$SHA/" "$PLUGIN_DIR/install.sh"
+          grep -n 'YTDLP_SHA256=' "$PLUGIN_DIR/install.sh"
+          rm -f SUMS yt-dlp-check
+
+      - name: package-lock.json
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: npm install --package-lock-only --ignore-scripts
+
+      - name: Controllo sintassi
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: |
+          node --check index.js
+          sh -n install.sh
+          sh -n uninstall.sh
+
+      - name: ShellCheck
+        run: sudo apt-get install -y shellcheck
+
+      - name: Controllo ufficiale Volumio (volumio-plugin check)
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: |
+          npx --yes --package=@volumio/plugin-sdk volumio-plugin check . | tee ../check-report.txt
+        continue-on-error: true
+
+      - name: Salva digest e lockfile nel repo
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add "$PLUGIN_DIR/install.sh" "$PLUGIN_DIR/package-lock.json" volumio4/check-report.txt || true
+          git diff --cached --quiet || (git commit -m "Volumio 4: digest yt-dlp, package-lock e rapporto del controllo [skip ci]" && git push)
+
+      - name: Pacchetto zip
+        run: |
+          cd volumio4
+          zip -r monster_tube_volumio4.zip monster_tube -x '*/node_modules/*'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monster_tube_volumio4
+          path: |
+            volumio4/monster_tube_volumio4.zip
+            volumio4/check-report.txt
