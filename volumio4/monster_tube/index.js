@@ -172,6 +172,8 @@ module.exports = class MonsterTube {
     this.iaCache = {};      // Internet Archive id + quality -> tracks
     this.searchCache = {};
     this.buffer = null;     // local buffer for Internet Archive
+    this.children = new Set(); // yt-dlp processes still running
+    this.stopped = false;
     this.strings = {};
   }
 
@@ -188,6 +190,7 @@ module.exports = class MonsterTube {
   }
 
   onStart() {
+    this.stopped = false;
     this.strings = this.loadStrings();
     this.commandRouter.volumioAddToBrowseSources(this.browseSource());
     this.buffer = new IaBuffer(this.logger);
@@ -196,6 +199,9 @@ module.exports = class MonsterTube {
   }
 
   onStop() {
+    this.stopped = true;
+    this.children.forEach((child) => child.kill('SIGKILL'));
+    this.children.clear();
     this.commandRouter.volumioRemoveToBrowseSources(this.browseSource().name);
     if (this.buffer) { this.buffer.stop(); this.buffer = null; }
     this.searchCache = {};
@@ -275,11 +281,15 @@ module.exports = class MonsterTube {
   // ------------------------------------------------------------ yt-dlp
 
   runYtdlp(args, timeoutMs) {
+    if (this.stopped) return libQ.reject(new Error('plugin stopped'));
     const defer = libQ.defer();
-    execFile(this.ytdlp, args.concat(['--no-warnings']), { maxBuffer: 20 * 1024 * 1024, timeout: timeoutMs || 60000 }, (err, stdout, stderr) => {
+    const child = execFile(this.ytdlp, args.concat(['--no-warnings']), { maxBuffer: 20 * 1024 * 1024, timeout: timeoutMs || 60000 }, (err, stdout, stderr) => {
       if (err) defer.reject(new Error(String(stderr || err.message).trim().split('\n').pop()));
       else defer.resolve(String(stdout));
     });
+    this.children.add(child);
+    child.on('close', () => this.children.delete(child));
+    child.on('error', () => this.children.delete(child));
     return defer.promise;
   }
 

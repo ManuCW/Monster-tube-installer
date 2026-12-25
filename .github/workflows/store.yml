@@ -1,0 +1,39 @@
+name: Invia allo store Volumio
+
+# Si avvia solo a mano: Actions > Invia allo store Volumio > Run workflow.
+# Servono due secret del repository: VOLUMIO_STORE_EMAIL e VOLUMIO_STORE_PASSWORD
+# (l'account MyVolumio). Lo store apre da solo la pull request.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: SDK di Volumio
+        run: npm install --prefix "$RUNNER_TEMP/sdk" --ignore-scripts --no-audit --no-fund @volumio/plugin-sdk@0.7.2
+
+      - name: Controllo ufficiale
+        run: '"$RUNNER_TEMP/sdk/node_modules/.bin/volumio-plugin" check volumio4/monster_tube'
+
+      - name: Invio di Monster Tube
+        env:
+          VOLUMIO_STORE_EMAIL: ${{ secrets.VOLUMIO_STORE_EMAIL }}
+          VOLUMIO_STORE_PASSWORD: ${{ secrets.VOLUMIO_STORE_PASSWORD }}
+        run: |
+          if [ -z "$VOLUMIO_STORE_EMAIL" ] || [ -z "$VOLUMIO_STORE_PASSWORD" ]; then
+            echo "::error::Mancano i secret VOLUMIO_STORE_EMAIL e VOLUMIO_STORE_PASSWORD"
+            exit 1
+          fi
+          "$RUNNER_TEMP/sdk/node_modules/.bin/volumio-plugin" submit volumio4/monster_tube
