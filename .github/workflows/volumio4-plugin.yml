@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 env:
-  YTDLP_VERSION: '2026.10.21'
+  YTDLP_VERSION: '2026.12.12'
   PLUGIN_DIR: volumio4/monster_tube
 
 jobs:
